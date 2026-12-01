@@ -1,5 +1,5 @@
 Robot Framework Automation Repo: Architecture & Python Coding Standards
-27 Nov 2026 · @rsk
+
 Summary
 The automation repo is a Python project first and a Robot Framework project second. Logic lives in a typed, unit-tested Python package (qa_lib). .robot files are a thin, business-readable layer on top. One entry point (run.py) runs everything the same way on a laptop and in GitHub Actions. A working scaffold accompanies this doc: on a fresh clone it passes every static gate and runs 34 sample tests in parallel against a bundled stub backend: REST API (contract, errors, security), file imports (XML upload, Excel upload, XML by email), UI, DB, XML/XSD exports, events and an end-to-end flow.
 Decision
