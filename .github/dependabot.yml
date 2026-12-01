@@ -1,0 +1,11 @@
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      robot:
+        patterns: ["robotframework*", "robotcode*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

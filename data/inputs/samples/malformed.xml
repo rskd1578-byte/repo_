@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Static negative sample: not well-formed (unclosed <Orders>). Never generated, never edited by tests. -->
+<OrderImport xmlns="urn:example:orders:import:1">
+  <ImportReference>${reference}</ImportReference>
+  <Orders>
+    <Order><CustomerId>cust-static</CustomerId><Amount currency="EUR">10.00</Amount></Order>
+</OrderImport>

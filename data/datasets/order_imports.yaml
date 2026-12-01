@@ -1,0 +1,41 @@
+# Case catalogue for order imports. ONE scenario = ONE entry, reused by every input channel
+# (XML upload, Excel upload, XML by email). Tests reference cases by name; files are generated from them.
+#
+#   customer: auto   -> a unique customer id is generated per test (parallel-safe)
+#   reference        -> never set here: a unique import reference is generated per test
+#   expect           -> what the system must do with this input
+#
+# Add a case here and it is immediately runnable on every channel whose suite lists it.
+
+valid_single_order:
+  description: One valid order
+  orders:
+    - {customer: auto, amount: "120.50", currency: EUR}
+  expect: {status: COMPLETED, created: 1}
+
+valid_multi_order:
+  description: Several valid orders in mixed currencies
+  orders:
+    - {customer: auto, amount: "10.00", currency: EUR}
+    - {customer: auto, amount: "2500.00", currency: INR}
+    - {customer: auto, amount: "99.99", currency: USD}
+  expect: {status: COMPLETED, created: 3}
+
+negative_amount:
+  description: Business rule - amount must be positive (schema-valid, rule-invalid)
+  orders:
+    - {customer: auto, amount: "10.00", currency: EUR}
+    - {customer: auto, amount: "-5.00", currency: EUR}
+  expect: {status: REJECTED, created: 0, error: "order 2: amount must be > 0"}
+
+unsupported_currency:
+  description: Business rule - currency whitelist
+  orders:
+    - {customer: auto, amount: "10.00", currency: GBP}
+  expect: {status: REJECTED, created: 0, error: "order 1: currency must be one of EUR, USD, INR"}
+
+missing_customer:
+  description: Business rule - customer id required
+  orders:
+    - {customer: "", amount: "10.00", currency: EUR}
+  expect: {status: REJECTED, created: 0, error: "order 1: customerId is required"}

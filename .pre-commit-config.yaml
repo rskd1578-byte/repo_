@@ -1,0 +1,37 @@
+# pip install pre-commit && pre-commit install
+# Runs the same gates as CI on staged files, using the pinned versions from your venv.
+repos:
+  - repo: local
+    hooks:
+      - id: robocop-format
+        name: robocop format
+        entry: robocop format
+        language: system
+        files: \.(robot|resource)$
+      - id: robocop-check
+        name: robocop check
+        entry: robocop check
+        language: system
+        files: \.(robot|resource)$
+      - id: robotcode-analyze
+        name: robotcode analyze
+        entry: robotcode -p local analyze code
+        language: system
+        pass_filenames: false
+        files: \.(robot|resource|py)$
+      - id: ruff-check
+        name: ruff check
+        entry: ruff check --fix
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: ruff format
+        language: system
+        types: [python]
+      - id: mypy
+        name: mypy
+        entry: mypy
+        language: system
+        pass_filenames: false
+        types: [python]

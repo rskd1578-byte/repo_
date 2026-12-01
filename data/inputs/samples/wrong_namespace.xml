@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Static negative sample: well-formed but violates the XSD (wrong namespace). ${reference} is substituted per test. -->
+<OrderImport xmlns="urn:example:orders:import:0">
+  <ImportReference>${reference}</ImportReference>
+  <Orders>
+    <Order><CustomerId>cust-static</CustomerId><Amount currency="EUR">10.00</Amount></Order>
+  </Orders>
+</OrderImport>

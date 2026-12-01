@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Import",
+  "type": "object",
+  "required": ["id", "reference", "source", "filename", "status", "createdOrderIds", "errors", "receivedAt"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "string"},
+    "reference": {"type": ["string", "null"]},
+    "source": {"enum": ["upload", "email"]},
+    "filename": {"type": "string"},
+    "status": {"enum": ["PROCESSING", "COMPLETED", "REJECTED"]},
+    "createdOrderIds": {"type": "array", "items": {"type": "string"}},
+    "errors": {"type": "array", "items": {"type": "string"}},
+    "receivedAt": {"type": "string"}
+  }
+}

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+{#- Rendered by `Create XML Input File`. Values come from a case in data/datasets/*.yaml.
+    `reference` and `auto` customer ids are generated per test, so parallel runs never collide. -#}
+<OrderImport xmlns="urn:example:orders:import:1">
+  <ImportReference>{{ reference }}</ImportReference>
+  <Orders>
+{%- for order in orders %}
+    <Order>
+      <CustomerId>{{ order.customer }}</CustomerId>
+      <Amount currency="{{ order.currency }}">{{ order.amount }}</Amount>
+    </Order>
+{%- endfor %}
+  </Orders>
+</OrderImport>

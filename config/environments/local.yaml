@@ -1,0 +1,29 @@
+# Upper bound for any single test; a hung test fails instead of blocking the run.
+test_timeout: 2 minutes
+# Local: the bundled stub backend (tools/stub_sut.py), started automatically by run.py.
+api:
+  base_url: http://127.0.0.1:8765
+  timeout: 10
+ui:
+  base_url: http://127.0.0.1:8765
+  browser: chromium
+  channel: msedge       # Microsoft Edge only (team standard). Override per run: UI_CHANNEL=chrome
+  headless: true
+  timeout: 10s
+db:
+  module: sqlite3
+  database: results/stub.db
+messaging:
+  adapter: http          # http = stub event feed, kafka = real broker
+  events_url: http://127.0.0.1:8765/_stub/events
+  topic: orders.events
+imports:
+  timeout: 15s           # max time for an import to finish processing
+  poll_interval: 0.25s
+email:
+  adapter: smtp
+  smtp_host: 127.0.0.1
+  smtp_port: 8025
+  starttls: false
+  from: qa-robot@example.com
+  to: orders-import@example.com   # the system's ingest mailbox

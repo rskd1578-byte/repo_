@@ -1,0 +1,34 @@
+name: Setup test environment
+description: Python, Node, pinned dependencies and (optionally) Playwright browsers. Same steps as `python run.py setup`.
+inputs:
+  extras:
+    description: Extra uv sync flags, e.g. "--extra postgres --extra kafka"
+    default: ""
+  browsers:
+    description: Install Browser library node deps (needed for ui/e2e suites)
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v6
+      with:
+        python-version: "3.13"
+        enable-cache: true
+    - uses: actions/setup-node@v4
+      if: inputs.browsers == 'true'
+      with:
+        node-version: "22"
+    - name: Install locked dependencies
+      shell: bash
+      run: |
+        uv sync --locked ${{ inputs.extras }}
+        echo "$PWD/.venv/bin" >> "$GITHUB_PATH"   # later steps' `python` is the project venv
+    - name: Install Browser library node deps (tests drive Microsoft Edge)
+      if: inputs.browsers == 'true'
+      shell: bash
+      run: rfbrowser init --skip-browsers
+    - name: Ensure Microsoft Edge is installed
+      if: inputs.browsers == 'true'
+      shell: bash
+      # GitHub's ubuntu-latest image ships Edge; this installs it only if a runner image lacks it.
+      run: command -v microsoft-edge >/dev/null || npx --yes playwright install --with-deps msedge

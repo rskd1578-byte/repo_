@@ -1,0 +1,32 @@
+# Upper bound for any single test; a hung test fails instead of blocking the run.
+test_timeout: 5 minutes
+# Example deployed environment. Copy to dev.yaml / staging.yaml and adjust.
+# Never put secrets here: credentials come from environment variables (.env locally, GitHub Secrets in CI).
+api:
+  base_url: https://orders-api.qa.example.internal
+  timeout: 20
+ui:
+  base_url: https://orders.qa.example.internal
+  browser: chromium
+  channel: msedge       # Microsoft Edge only (team standard). Override per run: UI_CHANNEL=chrome
+  headless: true
+  timeout: 15s
+db:
+  module: psycopg2
+  host: orders-db.qa.example.internal
+  port: 5432
+  database: orders
+messaging:
+  adapter: kafka
+  bootstrap_servers: kafka.qa.example.internal:9093
+  topic: orders.events
+imports:
+  timeout: 120s          # real mailbox pollers and batch jobs are slower
+  poll_interval: 2s
+email:
+  adapter: smtp
+  smtp_host: smtp.example.internal
+  smtp_port: 587
+  starttls: true
+  from: qa-robot@example.com
+  to: orders-import-qa@example.com

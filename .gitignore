@@ -1,0 +1,15 @@
+results/
+.env
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+browser/
+playwright-log.txt
+pabot_results/
+.pabotsuitenames
+.robocop_cache/
+pabot_manager.log
+.mypy_cache/
+.ruff_cache/
+.robotcode_cache/

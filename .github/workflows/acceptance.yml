@@ -1,0 +1,64 @@
+name: Acceptance (deployed environments)
+
+on:
+  schedule:
+    - cron: "17 21 * * 1-5"   # nightly regression on QA, 02:47 IST
+  workflow_dispatch:
+    inputs:
+      env:
+        description: Target environment (config/environments/<env>.yaml)
+        type: choice
+        options: [qa, dev, staging]
+        default: qa
+      suite:
+        description: Suite
+        type: choice
+        options: [smoke, regression, api, ui, db, files, e2e, all]
+        default: regression
+  # Fired by the backend repo after it deploys (see README: "Triggering from the backend pipeline")
+  repository_dispatch:
+    types: [backend-deployed]
+
+permissions:
+  contents: read
+
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TEST_ENV: ${{ inputs.env || github.event.client_payload.env || 'qa' }}
+      SUITE: ${{ inputs.suite || github.event.client_payload.suite || 'regression' }}
+    # GitHub Environment per target: holds its secrets and can require approval for staging.
+    environment: ${{ inputs.env || github.event.client_payload.env || 'qa' }}
+    concurrency:
+      group: acceptance-${{ inputs.env || github.event.client_payload.env || 'qa' }}
+      cancel-in-progress: false   # never kill a run halfway through shared test data
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          extras: --extra postgres --extra kafka
+      - name: Run ${{ env.SUITE }} on ${{ env.TEST_ENV }}
+        env:
+          APP_USER: ${{ secrets.APP_USER }}
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          KAFKA_SASL_USERNAME: ${{ secrets.KAFKA_SASL_USERNAME }}
+          KAFKA_SASL_PASSWORD: ${{ secrets.KAFKA_SASL_PASSWORD }}
+        run: python run.py test "$SUITE" --env "$TEST_ENV" -p 4
+      - name: Re-run failures once (flaky signal, not a fix)
+        if: failure()
+        env:
+          APP_USER: ${{ secrets.APP_USER }}
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+        run: python run.py test "$SUITE" --env "$TEST_ENV" --rerun-failed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: robot-results-${{ env.SUITE }}-${{ env.TEST_ENV }}-${{ github.run_number }}
+          path: results/
+          retention-days: 30

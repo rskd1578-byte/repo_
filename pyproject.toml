@@ -1,0 +1,124 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qa-robot-automation"
+version = "0.1.0"
+description = "Robot Framework acceptance automation (API, UI, DB, files, messaging, E2E)"
+requires-python = ">=3.11"
+# Pinned exactly: a test repo must be reproducible. Bump deliberately (Dependabot/Renovate PRs).
+dependencies = [
+    "robotframework==7.5.1",
+    "robotframework-browser==21.1.0",
+    "robotframework-requests==0.9.7",
+    "robotframework-databaselibrary==2.5.0",
+    "robotframework-pythonlibcore==4.6.0",
+    "robotframework-pabot==5.2.2",
+    "pyyaml>=6.0",
+    "lxml>=5.0",
+    "jsonschema>=4.21",
+    "openpyxl>=3.1",
+    "jinja2>=3.1",
+]
+
+[project.optional-dependencies]
+postgres = ["psycopg2-binary>=2.9"]
+kafka = ["confluent-kafka>=2.4"]
+
+# Dev tooling (PEP 735). `uv sync` installs it by default; with pip >= 25.1: pip install -e . --group dev
+[dependency-groups]
+dev = [
+    "robotframework-robocop==9.4.0",
+    "robotcode[runner,analyze]==2.8.0",
+    "pytest>=8.0",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "types-PyYAML",
+    "lxml-stubs",
+    "types-openpyxl",
+]
+
+[tool.uv]
+# uv.lock pins every transitive dependency; CI installs with `uv sync --locked`.
+required-version = ">=0.8"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["utest"]
+
+# ---------------------------------------------------------------- Python quality gates
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["src", "utest", "config", "tools"]
+
+[tool.ruff.lint]
+# Close to robotframework-browser's selection, plus S (bandit) and TRY:
+# E/F/W basics, I imports, B bugbear, UP pyupgrade, N naming, S security, SIM, RUF, PT pytest, TRY exceptions,
+# C4 comprehensions, C90 complexity, DTZ timezone-aware datetimes, PTH pathlib, RET returns, PIE, T20 no print, PL pylint
+select = ["E", "F", "W", "I", "B", "UP", "N", "S", "SIM", "RUF", "PT", "TRY", "C4", "C90", "DTZ", "PTH", "RET", "PIE", "T20", "PL"]
+ignore = [
+    "TRY003",   # long, specific assertion messages are the point of a test library
+    "PLR0913",  # keywords legitimately take many arguments (as in Browser)
+    "PLR2004",  # magic values are fine in tests and the stub
+]
+
+[tool.ruff.lint.per-file-ignores]
+"utest/*" = ["S101"]
+"tools/*" = ["S", "T20", "C901", "PLR0911", "PLR0912", "PLW0603"]
+"run.py" = ["S603", "T201"]  # fixed command lists; it is a CLI, printing is its job
+
+[tool.mypy]
+python_version = "3.11"
+files = ["src", "config", "run.py"]
+strict = true
+ignore_missing_imports = true
+# Robot passes keyword arguments loosely typed; allow untyped **kwargs dicts
+disallow_any_generics = false
+
+# ---------------------------------------------------------------- Robocop (lint + format)
+[tool.robocop]
+exclude = ["results/*"]
+
+[tool.robocop.lint]
+# Keywords must be documented (they are the team's API). Test names ARE the documentation.
+ignore = ["missing-doc-test-case"]
+configure = [
+    "line-too-long.line_length=140",
+    "too-many-calls-in-test-case.max_calls=12",
+]
+
+[tool.robocop.format]
+line_ending = "unix"
+# Assignment-sign consistency is enforced by the lint rule MISC04 (Robocop 9 removed the
+# NormalizeAssignments formatter; configuring it is silently ignored).
+
+# ---------------------------------------------------------------- Robot Framework (via RobotCode)
+# Single source of truth for Robot options. Read by:
+#   - the RobotCode VS Code / PyCharm extension (resource resolution, run/debug buttons)
+#   - `robotcode -p <env> robot` for ad-hoc runs
+#   - run.py, which turns it into CLI options for robot and pabot
+[tool.robot]
+paths = ["tests"]
+python-path = ["src", "resources"]
+listeners = { "qa_lib.listeners.ResultSummaryListener" = [] }
+log-level = "DEBUG:INFO"
+xunit = "xunit.xml"
+excludes = ["wip"]
+# A failing test tagged known-issue (plus its ticket tag) is reported as SKIP, so it stays visible
+# in every report without breaking the build. Remove the tag when the ticket is fixed.
+skip-on-failure = ["known-issue"]
+tag-stat-exclude = ["owner-*"]
+default-profiles = ["local"]
+
+[tool.robot.profiles.local]
+description = "Bundled stub backend (start it with: python run.py stub)"
+variable-files = ["config/variables.py:local"]
+env = { APP_USER = "qa-user", APP_PASSWORD = "qa-password" }
+
+[tool.robot.profiles.qa]
+description = "QA environment (credentials from .env / GitHub Secrets)"
+variable-files = ["config/variables.py:qa"]

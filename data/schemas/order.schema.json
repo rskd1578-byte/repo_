@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Order",
+  "type": "object",
+  "required": ["id", "customerId", "amount", "currency", "status", "createdAt"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "string", "format": "uuid"},
+    "customerId": {"type": "string", "minLength": 1},
+    "amount": {"type": "number", "exclusiveMinimum": 0},
+    "currency": {"enum": ["EUR", "USD", "INR"]},
+    "status": {"enum": ["CREATED", "CONFIRMED", "CANCELLED"]},
+    "createdAt": {"type": "string"}
+  }
+}
