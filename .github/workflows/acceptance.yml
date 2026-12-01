@@ -35,7 +35,7 @@ jobs:
       group: acceptance-${{ inputs.env || github.event.client_payload.env || 'qa' }}
       cancel-in-progress: false   # never kill a run halfway through shared test data
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           extras: --extra postgres --extra kafka
