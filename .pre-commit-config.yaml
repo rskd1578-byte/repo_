@@ -19,6 +19,12 @@ repos:
         language: system
         pass_filenames: false
         files: \.(robot|resource|py)$
+      - id: architecture-check
+        name: architecture check
+        entry: python run.py check
+        language: system
+        pass_filenames: false
+        files: \.(robot|resource|yaml|py)$
       - id: ruff-check
         name: ruff check
         entry: ruff check --fix

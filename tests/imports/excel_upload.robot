@@ -1,11 +1,11 @@
 *** Settings ***
-Documentation    Order import by Excel upload (template: data/inputs/templates/order_import.xlsx).
+Documentation    Order import by Excel upload (template: features/imports/data/templates/order_import.xlsx).
 
-Resource         domain/imports.resource
+Resource         features/imports/imports.resource
 
 Test Template    Import Via Excel Upload Should Behave As Catalogued
 
-Test Tags        regression    channel-excel    owner-orders-team
+Test Tags        api    regression    channel-excel
 
 
 *** Test Cases ***    CASE

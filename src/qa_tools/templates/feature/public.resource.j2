@@ -1,0 +1,16 @@
+*** Settings ***
+Documentation       PUBLIC keywords of the {{ name }} feature (its use cases): the vocabulary tests are written in.
+...                 Tests and other features import only this file; api.resource and pages/ are private.
+
+Library             qa_lib.QaLibrary
+Resource            features/{{ name }}/api.resource
+{%- for dep in depends_on %}
+Resource            features/{{ dep }}/{{ dep }}.resource
+{%- endfor %}
+
+
+*** Keywords ***
+{{ title }} Should Be Available
+    [Documentation]    Starter use case: replace with real business keywords, e.g. "A Valid {{ title }} Is Created".
+    ${resp} =    {{ first_keyword }}    expected_status=200
+    Should Not Be Empty    ${resp.content}

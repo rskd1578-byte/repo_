@@ -1,0 +1,21 @@
+*** Settings ***
+Documentation       Page object (adapter): {{ title }} page. Private to the {{ feature }} feature.
+...                 Locators live here. Return state; assert in features/{{ feature }}/{{ feature }}.resource.
+
+Resource            core/browser.resource
+
+
+*** Variables ***
+${{ '{' }}{{ const }}_TITLE{{ '}' }}    css=[data-testid="page-title"]
+
+
+*** Keywords ***
+Open {{ title }} Page
+    [Documentation]    Opens the page and checks its invariant (the title element is present).
+    New Page    {{ url }}
+    Wait For Elements State    ${{ '{' }}{{ const }}_TITLE{{ '}' }}    visible
+
+Get {{ title }} Page Title
+    [Documentation]    Returns the page title text.
+    ${title} =    Get Text    ${{ '{' }}{{ const }}_TITLE{{ '}' }}
+    RETURN    ${title}

@@ -1,4 +1,4 @@
-"""Regenerates data/inputs/templates/order_import.xlsx (the Excel upload format).
+"""Regenerates features/imports/data/templates/order_import.xlsx (the Excel upload format).
 
 The committed .xlsx is the source of truth for layout; this script documents how it was made and
 recreates it if the format changes. Layout: B1 = import reference, row 3 = headers, rows 4.. = orders.
@@ -9,7 +9,7 @@ from pathlib import Path
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
 
-OUT = Path(__file__).resolve().parent.parent / "data/inputs/templates/order_import.xlsx"
+OUT = Path(__file__).resolve().parent.parent / "features/imports/data/templates/order_import.xlsx"
 
 
 def main() -> None:

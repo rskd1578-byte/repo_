@@ -9,10 +9,12 @@ Secrets come from environment variables only (.env locally, GitHub Secrets in CI
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
 import yaml
+from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parent.parent
 ENV_DIR = Path(__file__).resolve().parent / "environments"
@@ -31,7 +33,20 @@ def _load(env: str) -> dict:
     if not path.exists():
         available = ", ".join(sorted(p.stem for p in ENV_DIR.glob("*.yaml")))
         raise RuntimeError(f"Unknown environment '{env}'. Available: {available}")
-    return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    cfg = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    validate(cfg, path.name)
+    return cfg
+
+
+def validate(cfg: dict, source: str) -> None:
+    """Fail fast with every problem listed, instead of a KeyError deep inside a test run."""
+    schema = json.loads((ROOT / "config" / "environment.schema.json").read_text(encoding="utf-8"))
+    errors = [
+        f"  {'.'.join(map(str, e.path)) or '<root>'}: {e.message}"
+        for e in Draft202012Validator(schema).iter_errors(cfg)
+    ]
+    if errors:
+        raise RuntimeError(f"Invalid environment config {source}:\n" + "\n".join(errors))
 
 
 def get_variables(env: str = "local") -> dict:
@@ -44,7 +59,7 @@ def get_variables(env: str = "local") -> dict:
         "ENV": env,
         "TEST_TIMEOUT": cfg.get("test_timeout", "2 minutes"),
         "ROOT": str(ROOT),
-        "DATA_DIR": str(ROOT / "data"),
+        "FEATURES_DIR": str(ROOT / "features"),
         "API": cfg.get("api", {}),
         "UI": cfg.get("ui", {}),
         "DB": db,

@@ -1,0 +1,13 @@
+*** Settings ***
+Documentation       {{ title }} API behaviour.
+...                 Tagged wip until it passes: remove the wip tag in the same PR that makes it green.
+
+Resource            features/{{ feature }}/{{ feature }}.resource
+
+Test Tags           api    regression    wip
+
+
+*** Test Cases ***
+{{ feature_title }} Should Be Available
+    [Tags]    smoke
+    {{ feature_title }} Should Be Available

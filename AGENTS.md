@@ -1,26 +1,29 @@
 # Rules for AI coding assistants (and humans) working in this repo
 
-Run `python run.py lint && python run.py utest && python run.py test all --dryrun` before proposing a change.
-All three must pass. Never weaken a lint rule, timeout or assertion to make something pass.
+Before proposing a change, run `python run.py lint && python run.py utest && python run.py test all --dryrun`.
+All of them must pass. Never weaken a lint rule, architecture check, timeout or assertion to make something pass.
+Recipes for common changes: CONTRIBUTING.md. Architecture and reasoning: docs/ARCHITECTURE.md.
 
-## Where things go
-- `tests/`: business-readable test cases only. No locators, URLs, SQL, `Sleep`, or Python.
-  Tests import only `resources/domain/*.resource`.
-- `resources/domain/`: business keywords. `resources/api/`: one keyword per endpoint, returning the raw
-  response. `resources/ui/pages/`: locators + actions for one page. `resources/ui/browser.resource` is the
-  only place `Browser` is imported.
-- `src/qa_lib/`: all logic (typed, unit-tested in `utest/`). Infrastructure goes behind a Protocol in `adapters/`.
-- Scenarios: `data/datasets/*.yaml`. Input files are generated from `data/inputs/templates/`; never commit
-  generated files or hand-edit samples in `data/inputs/samples/`.
-- Config: `config/environments/<env>.yaml`. Secrets only from environment variables.
+## Structure (feature modules, Clean Architecture dependency rule)
+- `tests/<feature>/`: test cases only. Import only `features/<feature>/<feature>.resource` and `core/`.
+  Cross-feature flows go in `tests/journeys/`. `tests/generated/` is generated: never edit it.
+- `features/<feature>/<feature>.resource`: the feature's PUBLIC business keywords (use cases).
+- `features/<feature>/api.resource`, `db.resource`, `pages/`: PRIVATE adapters. They return state, never assert.
+- `features/<feature>/feature.yaml`: manifest (owners, team, depends_on, endpoints). After editing: `python run.py generate`.
+- `features/<feature>/data/`: datasets (scenario catalogues), templates, samples, xsd, schemas.
+  Reference them as `<feature>/<name>`.
+- `core/`: shared plumbing (environment check, API session, browser). Never depends on features.
+- `src/qa_lib/`: all logic, typed and unit-tested in `utest/`; infrastructure behind Protocols in `adapters/`.
+- `src/qa_tools/`: repo tooling (check, generate, scaffold). Use `python run.py new feature|ui` for new code.
 
 ## Conventions
 - Robot Framework 7 syntax (`VAR`, `RETURN`, inline `IF`). Keywords need `[Documentation]`.
-- Tags: layer tag comes from the folder; add `smoke` / `regression`, `owner-<team>`, ticket ids.
-  `wip` is excluded; `known-issue` + ticket tag turns a failure into SKIP until the ticket is fixed.
-- Test data must be unique per test (`Unique Id`, `Load Test Case`); never depend on another test's data
-  or on "latest" records. Tests run in parallel with pabot.
+- Tags: the layer tag (`api`/`ui`/`db`/`files`/`e2e`) goes in the suite file; feature and owner tags come from
+  `tests/<feature>/__init__.robot`. Add `smoke` / `regression` and ticket ids. `wip` is excluded;
+  `known-issue` plus a ticket tag turns a failure into SKIP.
+- Test data must be unique per test (`Unique Id`, `Load Test Case`). Never depend on another test's data or on
+  "latest" records: tests run in parallel with pabot.
 - Wait for conditions (`Wait Until Keyword Succeeds`, `Wait For Event`), never fixed sleeps.
 - UI runs in Microsoft Edge only (`channel: msedge`).
-- Python: type every signature (mypy strict), raise `AssertionError` with a message that explains the
-  failure from the report alone, log with `robot.api.logger`, no `print`.
+- Python: type every signature (mypy strict), raise `AssertionError` with a message that explains the failure
+  from the report alone, log with `robot.api.logger`, no `print`.

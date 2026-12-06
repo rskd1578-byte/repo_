@@ -1,0 +1,9 @@
+name: imports
+description: Importing orders from files - XML upload, Excel upload and XML by email
+owners: ["@your-org/orders-team"]
+team: orders-team
+depends_on: [orders]        # imported orders are read back through the orders feature
+endpoints:
+  - {method: POST, path: /api/imports}
+  - {method: GET, path: "/api/imports/{id}"}
+  - {method: GET, path: /api/imports}

@@ -8,7 +8,10 @@
     python run.py test ui --headed           # watch the browser
     python run.py test all --dryrun          # syntax/keyword check, no execution
     python run.py test api -i JIRA-123       # extra tag filter
-    python run.py lint | format | utest | stub
+    python run.py test regression -f imports # one feature's tests
+    python run.py lint | check | generate | format | utest | stub
+    python run.py new feature invoices --team billing-team --endpoint "GET /api/invoices/{id}"
+    python run.py new ui invoices invoice_list --url /invoices
 
 Cross-platform (Windows/macOS/Linux), standard library only.
 """
@@ -28,8 +31,6 @@ import urllib.request
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
-from robot.api import ExecutionResult
-
 ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "results"
 STUB_PORT = 8765
@@ -44,7 +45,7 @@ SUITES = {
     "db": ["db"],
     "files": ["files"],
     "e2e": ["e2e"],
-    "imports": ["imports"],
+    "security": ["security"],
     "all": [],
 }
 
@@ -140,10 +141,17 @@ def start_stub() -> subprocess.Popen | None:
 
 # ------------------------------------------------------------------------------ commands
 def selection_options(args: argparse.Namespace) -> list[str]:
-    """Tag filters from the suite name and -i/-x, plus --dryrun."""
+    """Tag filters that NARROW the selection: suite AND every -i tag AND (any of the -f features).
+
+    Robot ORs repeated --include options, so filters are combined into AND patterns here.
+    """
+    required = [*SUITES[args.suite], *(args.include or [])]
+    features: list[str | None] = [f"feature-{f}" for f in args.feature or []] or [None]
     opts: list[str] = []
-    for tag in [*SUITES[args.suite], *(args.include or [])]:
-        opts += ["--include", tag]
+    for feature in features:
+        parts = [*required, *([feature] if feature else [])]
+        if parts:
+            opts += ["--include", "AND".join(parts)]
     for tag in args.exclude or []:
         opts += ["--exclude", tag]
     return [*opts, "--dryrun"] if args.dryrun else opts
@@ -217,6 +225,8 @@ def cmd_test(args: argparse.Namespace) -> int:
 
 
 def _failed_count(output_xml: Path) -> int:
+    from robot.api import ExecutionResult  # noqa: PLC0415 - run.py must start before deps are installed
+
     return int(ExecutionResult(str(output_xml)).statistics.total.failed)
 
 
@@ -225,6 +235,8 @@ def write_job_summary(output_xml: Path) -> None:
     target = os.environ.get("GITHUB_STEP_SUMMARY")
     if not target or not output_xml.exists():
         return
+    from robot.api import ExecutionResult  # noqa: PLC0415 - run.py must start before deps are installed
+
     result = ExecutionResult(str(output_xml))
     failed = [
         f"- ❌ `{t.full_name}`: {(t.message.splitlines() or [''])[0][:200]}"
@@ -242,7 +254,7 @@ def write_job_summary(output_xml: Path) -> None:
         fh.write("\n".join(lines) + "\n\n")
 
 
-ROBOT_SOURCES = ["tests", "resources"]
+ROBOT_SOURCES = ["tests", "features", "core"]
 
 
 def cmd_lint(_args: argparse.Namespace) -> int:
@@ -258,6 +270,61 @@ def cmd_lint(_args: argparse.Namespace) -> int:
     for gate in gates:
         if rc := sh(_tool(gate)):
             return rc
+    return cmd_check(_args)  # architecture rules last: they assume the files parse
+
+
+def cmd_check(_args: argparse.Namespace) -> int:
+    """Architecture rules (dependency rule, feature boundaries, manifests, generated files, test pyramid)."""
+    from qa_tools import checks  # noqa: PLC0415 - dev tooling, only loaded for this command
+    from qa_tools.repo import Repo  # noqa: PLC0415
+
+    print("$ python run.py check")
+    problems = checks.run()
+    for problem in problems:
+        print(f"  {problem}")
+    counts = checks.layer_counts(Repo())
+    print(f"Test pyramid: {counts}")
+    print(f"{len(problems)} architecture problem(s)" if problems else "Architecture checks passed.")
+    return 1 if problems else 0
+
+
+def cmd_generate(_args: argparse.Namespace) -> int:
+    """Regenerate files derived from feature manifests (CODEOWNERS, standard API suite)."""
+    from qa_tools import generate  # noqa: PLC0415
+    from qa_tools.repo import Repo  # noqa: PLC0415
+
+    changed = generate.write_all(Repo())
+    for path in changed:
+        print(f"updated {path.relative_to(ROOT)}")
+    print("Generated files are up to date." if not changed else f"{len(changed)} file(s) regenerated.")
+    return 0
+
+
+def cmd_new(args: argparse.Namespace) -> int:
+    """Scaffold a feature or a UI suite; everything created passes lint and check."""
+    from qa_tools import scaffold  # noqa: PLC0415
+    from qa_tools.repo import Repo  # noqa: PLC0415
+
+    try:
+        if args.kind == "feature":
+            created = scaffold.new_feature(
+                Repo(),
+                args.name,
+                team=args.team,
+                owners=args.owner or [f"@your-org/{args.team}"],
+                endpoints=args.endpoint or [],
+                depends_on=args.depends_on or [],
+                description=args.description or "",
+            )
+        else:
+            created = scaffold.new_ui_suite(Repo(), args.feature, args.name, args.url)
+    except scaffold.ScaffoldError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    for path in created:
+        print(f"created/updated {path.relative_to(ROOT)}")
+    sh(_tool(["robocop", "format", *ROBOT_SOURCES]))
+    print("Next: implement the starter keyword, run `python run.py test all -i wip`, then remove the wip tag.")
     return 0
 
 
@@ -295,13 +362,35 @@ def cmd_stub(_args: argparse.Namespace) -> int:
     )
 
 
+def _uv() -> list[str]:
+    """uv on PATH, else `python -m uv`, installing it with pip on first use."""
+    if exe := shutil.which("uv"):
+        return [exe]
+    probe = subprocess.run([sys.executable, "-m", "uv", "--version"], capture_output=True, check=False)
+    if probe.returncode != 0:
+        print("uv not found: installing it with pip (one-time)")
+        sh([sys.executable, "-m", "pip", "install", "uv"])
+    return [sys.executable, "-m", "uv"]
+
+
+def _venv_python() -> Path:
+    return ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+
+
 def cmd_setup(_args: argparse.Namespace) -> int:
-    if shutil.which("uv"):  # preferred: exact versions from uv.lock, same as CI
-        rc = sh(["uv", "sync", "--locked"])
-        print("Activate the venv: source .venv/bin/activate  (Windows: .venv\\Scripts\\activate)")
-    else:  # fallback: pip >= 25.1 for dependency groups; resolves fresh, not from the lock
-        rc = sh([sys.executable, "-m", "pip", "install", "-e", ".", "--group", "dev"])
-    return rc or sh([sys.executable, "-m", "Browser.entry", "init", "--skip-browsers"])  # we drive installed Edge
+    """One-command bootstrap on a plain Python 3.11+: uv, locked .venv, Browser library node deps."""
+    if not shutil.which("npm"):
+        print("Node.js (with npm) is required by the Browser library. Install Node.js 22 LTS from")
+        print("https://nodejs.org (or: winget install OpenJS.NodeJS.LTS), open a NEW terminal, re-run setup.")
+        return 1
+    if rc := sh([*_uv(), "sync", "--locked"]):  # exact versions from uv.lock, same as CI
+        return rc
+    if rc := sh([str(_venv_python()), "-m", "Browser.entry", "init", "--skip-browsers"]):  # tests drive Edge
+        print("Browser library initialisation failed; see the output above.")
+        return rc
+    activate = r".venv\Scripts\Activate.ps1" if os.name == "nt" else "source .venv/bin/activate"
+    print(f"\nDone. Activate the environment before running anything else:\n    {activate}")
+    return 0
 
 
 def main() -> int:
@@ -319,8 +408,27 @@ def main() -> int:
     t.add_argument("--rerun-failed", action="store_true", help="re-run only failures from the last run")
     t.set_defaults(func=cmd_test)
 
+    t.add_argument("--feature", "-f", action="append", help="only this feature's tests (repeatable)")
+
+    new = sub.add_parser("new", help="scaffold a feature or a UI page suite")
+    new_sub = new.add_subparsers(dest="kind", required=True)
+    nf = new_sub.add_parser("feature", help="features/<name>/ + tests/<name>/ + regenerated CODEOWNERS/standard suite")
+    nf.add_argument("name", help="snake_case feature name, e.g. invoices")
+    nf.add_argument("--team", required=True, help="owning team slug, e.g. billing-team (becomes owner-<team> tag)")
+    nf.add_argument("--owner", action="append", help="GitHub owner(s) for CODEOWNERS, e.g. @org/billing-team")
+    nf.add_argument("--endpoint", action="append", help="'METHOD /path/{id}' (repeatable; at least one GET)")
+    nf.add_argument("--depends-on", action="append", help="feature whose public keywords this one uses")
+    nf.add_argument("--description", help="one line: what the feature does")
+    nu = new_sub.add_parser("ui", help="page object + use case + ui suite in an existing feature")
+    nu.add_argument("feature")
+    nu.add_argument("name", help="snake_case page name, e.g. invoice_list")
+    nu.add_argument("--url", required=True, help="path of the page, e.g. /invoices")
+    new.set_defaults(func=cmd_new)
+
     for name, func, help_ in [
-        ("lint", cmd_lint, "all static gates: robocop, ruff, mypy"),
+        ("lint", cmd_lint, "all static gates: robocop, ruff, mypy, robotcode, architecture check"),
+        ("check", cmd_check, "architecture rules only (fast)"),
+        ("generate", cmd_generate, "regenerate CODEOWNERS and the standard API suite from feature manifests"),
         ("format", cmd_format, "auto-fix robot + python formatting"),
         ("utest", cmd_utest, "pytest for the Python keyword library"),
         ("stub", cmd_stub, "run the stub backend in the foreground"),

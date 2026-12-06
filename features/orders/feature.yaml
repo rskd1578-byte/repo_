@@ -1,0 +1,9 @@
+name: orders
+description: Placing, reading, persisting and exporting orders
+owners: ["@your-org/orders-team"]
+team: orders-team
+depends_on: [auth]          # the orders UI needs a signed-in user
+endpoints:
+  - {method: POST, path: /api/orders}
+  - {method: GET, path: "/api/orders/{id}"}
+  - {method: GET, path: "/api/orders/{id}/report.xml"}

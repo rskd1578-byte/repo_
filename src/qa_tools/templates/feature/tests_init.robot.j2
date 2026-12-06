@@ -1,0 +1,8 @@
+*** Settings ***
+Documentation       Tests of the {{ name }} feature (features/{{ name }}). Feature and owner tags must match its feature.yaml.
+
+Resource            core/api_session.resource
+
+Suite Setup         Open API Session
+Suite Teardown      Close API Session
+Test Tags           feature-{{ name }}    owner-{{ team }}

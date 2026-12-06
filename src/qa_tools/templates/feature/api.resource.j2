@@ -1,0 +1,17 @@
+*** Settings ***
+Documentation       Service object (adapter) for the {{ title }} API. Private to the {{ name }} feature.
+...                 One keyword per endpoint; returns the raw response. No business assertions here.
+
+Library             RequestsLibrary
+Resource            core/api_session.resource
+
+
+*** Keywords ***
+{%- for e in endpoints %}
+{{ e.keyword }}
+    [Documentation]    {{ e.method }} {{ e.path }}. Returns the response.
+    [Arguments]    {% for p in e.params %}${{ '{' }}{{ p }}{{ '}' }}    {% endfor %}{% if e.method in ("POST", "PUT", "PATCH") %}${payload}    {% endif %}${expected_status}=any
+    ${resp} =    {{ e.method | capitalize }} On Session    ${API_SESSION}    {{ e.robot_path }}{% if e.method in ("POST", "PUT", "PATCH") %}    json=${payload}{% endif %}
+    ...    expected_status=${expected_status}
+    RETURN    ${resp}
+{% endfor %}

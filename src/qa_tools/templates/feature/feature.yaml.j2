@@ -1,0 +1,12 @@
+name: {{ name }}
+description: {{ description }}
+owners: [{% for o in owners %}"{{ o }}"{% if not loop.last %}, {% endif %}{% endfor %}]
+team: {{ team }}
+depends_on: [{{ depends_on | join(", ") }}]
+endpoints:
+{%- if endpoints %}
+{%- for e in endpoints %}
+  - {method: {{ e.method }}, path: "{{ e.path }}"}
+{%- endfor %}
+{%- else %} []
+{%- endif %}

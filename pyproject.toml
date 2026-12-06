@@ -46,6 +46,13 @@ required-version = ">=0.8"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+qa_tools = ["templates/**/*"]
+
+# Repo-wide settings for the developer tooling (python run.py check / generate / new)
+[tool.qa]
+core_owners = ["@your-org/qa-platform"]   # owners of core/, src/, config/, CI (generated into CODEOWNERS)
+
 [tool.pytest.ini_options]
 testpaths = ["utest"]
 
@@ -81,7 +88,7 @@ disallow_any_generics = false
 
 # ---------------------------------------------------------------- Robocop (lint + format)
 [tool.robocop]
-exclude = ["results/*"]
+exclude = ["results/*", "tests/generated/*"]   # generated files: their generator owns the format
 
 [tool.robocop.lint]
 # Keywords must be documented (they are the team's API). Test names ARE the documentation.
@@ -103,7 +110,7 @@ line_ending = "unix"
 #   - run.py, which turns it into CLI options for robot and pabot
 [tool.robot]
 paths = ["tests"]
-python-path = ["src", "resources"]
+python-path = ["src", "."]
 listeners = { "qa_lib.listeners.ResultSummaryListener" = [] }
 log-level = "DEBUG:INFO"
 xunit = "xunit.xml"

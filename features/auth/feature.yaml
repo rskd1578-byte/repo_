@@ -1,0 +1,8 @@
+# Feature manifest (like Home Assistant's manifest.json / Airflow's provider.yaml).
+# Validated by `python run.py check`; drives CODEOWNERS, tags and the generated standard suite.
+name: auth
+description: Signing in to the web application
+owners: ["@your-org/platform-team"]      # GitHub users/teams; generates CODEOWNERS
+team: platform-team                       # becomes the owner-<team> tag on every test of this feature
+depends_on: []                            # other features whose PUBLIC resource this one may import
+endpoints: []                             # API endpoints this feature owns (none: UI only)

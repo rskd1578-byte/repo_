@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Environment config (config/environments/<env>.yaml)",
+  "type": "object",
+  "required": ["test_timeout", "api", "ui", "db", "messaging", "imports", "email"],
+  "additionalProperties": false,
+  "properties": {
+    "test_timeout": {"type": "string"},
+    "api": {
+      "type": "object", "required": ["base_url", "timeout"], "additionalProperties": false,
+      "properties": {"base_url": {"type": "string", "pattern": "^https?://"}, "timeout": {"type": "number", "exclusiveMinimum": 0}}
+    },
+    "ui": {
+      "type": "object", "required": ["base_url", "browser", "channel", "headless", "timeout"], "additionalProperties": false,
+      "properties": {
+        "base_url": {"type": "string", "pattern": "^https?://"},
+        "browser": {"enum": ["chromium", "firefox", "webkit"]},
+        "channel": {"type": ["string", "null"]},
+        "headless": {"type": "boolean"},
+        "timeout": {"type": "string"}
+      }
+    },
+    "db": {
+      "type": "object", "required": ["module", "database"],
+      "properties": {"module": {"enum": ["sqlite3", "psycopg2", "pymysql", "oracledb"]}, "database": {"type": "string"},
+                     "host": {"type": "string"}, "port": {"type": "integer"}}
+    },
+    "messaging": {
+      "type": "object", "required": ["adapter", "topic"],
+      "properties": {"adapter": {"enum": ["http", "kafka"]}, "topic": {"type": "string"},
+                     "events_url": {"type": "string"}, "bootstrap_servers": {"type": "string"}}
+    },
+    "imports": {
+      "type": "object", "required": ["timeout", "poll_interval"], "additionalProperties": false,
+      "properties": {"timeout": {"type": "string"}, "poll_interval": {"type": "string"}}
+    },
+    "email": {
+      "type": "object", "required": ["adapter", "smtp_host", "smtp_port", "starttls", "from", "to"], "additionalProperties": false,
+      "properties": {"adapter": {"enum": ["smtp"]}, "smtp_host": {"type": "string"}, "smtp_port": {"type": "integer"},
+                     "starttls": {"type": "boolean"}, "from": {"type": "string"}, "to": {"type": "string"}}
+    }
+  }
+}

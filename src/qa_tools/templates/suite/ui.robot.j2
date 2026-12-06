@@ -1,0 +1,16 @@
+*** Settings ***
+Documentation       {{ title }} in the browser (Microsoft Edge).
+...                 Tagged wip until it passes: remove the wip tag in the same PR that makes it green.
+
+Resource            core/browser.resource
+Resource            features/{{ feature }}/{{ feature }}.resource
+
+Suite Setup         Open Application Browser
+Suite Teardown      Close Application Browser
+Test Setup          Open Fresh Context
+Test Tags           ui    regression    wip
+
+
+*** Test Cases ***
+{{ title }} Page Can Be Opened
+    {{ title }} Page Should Show Its Title

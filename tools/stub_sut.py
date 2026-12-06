@@ -43,7 +43,7 @@ CURRENCIES = ("EUR", "USD", "INR")
 MAX_UPLOAD_BYTES = 1_000_000
 PROCESSING_DELAY_S = 0.3  # imports are asynchronous, like the real service
 IMPORT_NS = "urn:example:orders:import:1"
-XSD_PATH = Path(__file__).resolve().parent.parent / "data/xsd/order_import.xsd"
+XSD_PATH = Path(__file__).resolve().parent.parent / "features/imports/data/xsd/order_import.xsd"
 _PARSER = etree.XMLParser(resolve_entities=False, no_network=True)
 
 _lock = threading.Lock()

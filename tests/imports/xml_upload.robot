@@ -1,11 +1,11 @@
 *** Settings ***
 Documentation    Order import by XML upload. Generated cases from the catalogue, plus static negative samples.
 
-Resource         domain/imports.resource
+Resource         features/imports/imports.resource
 
 Test Template    Import Via XML Upload Should Behave As Catalogued
 
-Test Tags        regression    channel-xml    owner-orders-team
+Test Tags        api    regression    channel-xml
 
 
 *** Test Cases ***    CASE

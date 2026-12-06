@@ -2,11 +2,11 @@
 Documentation    Order import by email: XML attached to a message sent to the ingest mailbox.
 ...              Slower on real environments (mailbox polling), so only the cases that prove the channel.
 
-Resource         domain/imports.resource
+Resource         features/imports/imports.resource
 
 Test Template    Import Via Email Should Behave As Catalogued
 
-Test Tags        regression    channel-email    owner-orders-team
+Test Tags        api    regression    channel-email
 
 
 *** Test Cases ***    CASE

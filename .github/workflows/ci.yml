@@ -22,9 +22,16 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           browsers: "false"
-      - run: python run.py lint          # robocop check/format, ruff, mypy
+      - run: python run.py lint          # robocop, robotcode analyze, ruff, mypy, architecture check
       - run: python run.py utest         # pytest for qa_lib
       - run: python run.py test all --dryrun   # every keyword resolves, every argument matches
+      - name: Scaffold probe (generated code must pass every gate)
+        run: |
+          python run.py new feature ci_probe --team qa-platform --endpoint "GET /api/ci-probe/{id}" --depends-on orders
+          python run.py new ui ci_probe probe_list --url /ci-probe
+          python run.py lint
+          python run.py test all --dryrun -f ci_probe
+          git checkout -- . && git clean -fdq features/ci_probe tests/ci_probe
 
   smoke:
     name: Smoke (stub backend, parallel)
