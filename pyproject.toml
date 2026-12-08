@@ -29,7 +29,7 @@ kafka = ["confluent-kafka>=2.4"]
 # Dev tooling (PEP 735). `uv sync` installs it by default; with pip >= 25.1: pip install -e . --group dev
 [dependency-groups]
 dev = [
-    "robotframework-robocop==9.4.0",
+    "robotframework-robocop==9.5.0",
     "robotcode[runner,analyze]==2.8.0",
     "pytest>=8.0",
     "ruff>=0.8",
